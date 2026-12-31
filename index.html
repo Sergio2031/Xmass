@@ -16,7 +16,20 @@ nav:hover,nav:has(:focus-visible),nav.show{opacity:1}button{font:bold 17px monos
 output{display:block;color:#ffdc81;min-height:1.45em;font-size:14px}
 @media(max-height:540px){#puzzle{top:60%}#skyline{margin:8px 0 0}#skyline button{font-size:min(1.7vw,2.5vh)}#puzzle h1{font-size:18px;margin:0}#puzzle p{font-size:14px}#puzzle br{display:none}.tools button{min-height:36px}}
 
-#enable{position:fixed;top:10px;left:14px;color:#ffab99;font: bold 14px monospace}</style><canvas role="img" aria-label="Are you serious?"></canvas>
+#enable{position:fixed;top:10px;left:14px;color:#ffab99;font: bold 14px monospace}
+body.final{overflow-y:auto}
+.final canvas{position:relative;display:block;touch-action:pan-y;height:var(--scene)}
+#letter{display:none;color:#f7ecd9;width:min(90%,68ch);margin:0 auto;padding:0 0 max(28px,env(safe-area-inset-bottom));font:clamp(16px,1.3vw,19px)/1.46 'Courier New',monospace;text-wrap:pretty}
+#letter p{margin:0 0 .72em}#letter p:first-child{color:#ffda8b;font-weight:bold}
+#letter p:last-child{margin:0}
+.final #letter{display:block;visibility:hidden;opacity:0}
+.final #letter.visible{visibility:visible;opacity:1;transition:opacity .7s ease}
+</style><canvas role="img" aria-label="Are you serious?"></canvas>
+<article id="letter" lang="ru" aria-label="Поздравление">
+<p>Поздравляю тебя, мой дорогой человек.</p>
+<p>Желаю тебе в этом году всего самого наилучшего. Здоровья, денег и тому подобную мешуру тебе уже 100% пожелали и без меня.</p>
+<p>Я же пожелаю, чтобы все невзгоды, которые были с тобой в этом году, исчезли, а остались только те моменты, которым ты искренне радовался.</p>
+</article>
 <section id="puzzle" hidden aria-label="Загадка">
 <h1>Зажги все звёзды</h1>
 <p>Нажми на звезду. Она и её соседи<br> сменят состояние.</p>
@@ -139,9 +152,16 @@ else if(t>=14&&n%4===0){let f=[523,659,784,988,880,784,659,392,440,523,659,784,6
 const colors=['#266757','#21a975','#48e8aa','#a3ffdb','#fff5d4','#ff4031','#ffbc47','#fff196','#515963','#743735']
 const glyphs=[...'01+*;:/<>#%$@{}=-101','joy','love','мир','snow','hope']
 let lightMode=(navigator.hardwareConcurrency||8)<=4||(navigator.deviceMemory||8)<=4||matchMedia('(prefers-reduced-motion: reduce)').matches,still=null,slow=0
+const letter=$('#letter')
 function resize(){
+ let scene=innerHeight
+ if(document.body.classList.contains('final')){
+  scene=Math.max(innerWidth<600?390:340,Math.floor(innerHeight-letter.offsetHeight-12))
+  document.body.style.setProperty('--scene',scene+'px')
+ }
+
  still=null
- dpr=min(devicePixelRatio,lightMode?1:1.6,Math.sqrt((lightMode?650000:1550000)/(innerWidth*innerHeight)));W=cv.width=Math.round(innerWidth*dpr);H=cv.height=Math.round(innerHeight*dpr);S=min(W,H);phone=W/H<.8;cache.clear()
+ dpr=min(devicePixelRatio,lightMode?1:1.6,Math.sqrt((lightMode?650000:1550000)/(innerWidth*scene)));W=cv.width=Math.round(innerWidth*dpr);H=cv.height=Math.round(scene*dpr);S=min(W,H);phone=W/H<.8;cache.clear()
  unit=Math.round(max(9*dpr,min(H*.015,W*.024)));let u=unit
  atlas=document.createElement('canvas');atlas.width=u*4*glyphs.length;atlas.height=u*2*colors.length
  let a=atlas.getContext('2d',{willReadFrequently:true});a.textAlign='center';a.textBaseline='middle'
@@ -260,8 +280,8 @@ function fir(t){
  }
  c.globalAlpha=cl((t-4)*2);show('star',L*.171,top-L*.033,'#ffdb74')
  c.globalAlpha=cl((t-4.45)*1.8)
- if(phone){show('С Новым',W*.71,H*.795);show('годом!',W*.52,H*.795+W*.15)}
- else show('С Новым годом!',min(W*.82,H*1.02),H*.869)
+ if(phone){show('С Новым',W*.70,H*.765);show('годом!',W*.50,H*.765+W*.145)}
+ else show('С Новым годом!',min(W*.91,H*1.13),H*.87)
  c.globalAlpha=1
 }
 function frame(now){
@@ -270,7 +290,7 @@ function frame(now){
  if(!start)start=now
  if(waiting){
   if(!winAt||now-winAt<850)return
-  waiting=false;solved=true;puzzle.hidden=true;start=now-16500;prev=-1
+  waiting=false;solved=true;puzzle.hidden=true;document.body.classList.add('final');resize();start=now-16500;prev=-1
  }
  const elapsed=(now-start)/1000
  if(elapsed>=3&&elapsed<5.5){
@@ -296,6 +316,7 @@ function frame(now){
  else show('This is code',min(W*.82,H*1.42),H/2)
  if(t<12.46||t>13.88)tear(7)
  }else {
+ if(t>=19.1&&!letter.classList.contains('visible'))letter.classList.add('visible')
  const begin=performance.now()
  fir(t-14)
  if(!lightMode&&t>15&&performance.now()-begin>19&&++slow>=4){lightMode=true;resize();fir(t-14)}
@@ -305,7 +326,7 @@ function frame(now){
  }
  }
 }
-$('#again').onclick=()=>{stopRasp();lastPulse=-1;start=0;prev=-1;beat=-1;offset=0;winAt=0;waiting=solved=false;still=null;puzzle.hidden=true}
+$('#again').onclick=()=>{window.scrollTo(0,0);letter.classList.remove('visible');document.body.classList.remove('final');resize();stopRasp();lastPulse=-1;start=0;prev=-1;beat=-1;offset=0;winAt=0;waiting=solved=false;still=null;puzzle.hidden=true}
 let timer
 function reveal(){nav.classList.add('show');clearTimeout(timer);timer=setTimeout(()=>nav.classList.remove('show'),2100)}
 onpointermove=e=>{offset=(e.clientX/innerWidth-.5)*1.4;reveal()}
